@@ -1,17 +1,56 @@
-import { load, type CheerioAPI } from 'cheerio'
-import { getMetaData } from '@/metadata'
+import type { CheerioAPI } from 'cheerio'
+
+import { load } from 'cheerio'
+import { getMetaData } from '../metadata'
+
+const getGithubAboutText = (doc: CheerioAPI) => {
+  const aboutFromSection = doc('h2[data-component="Heading"]')
+    .filter((_, el) => doc(el).text().trim() === 'About')
+    .first()
+    .parent()
+    .find('p[data-component="Text"]')
+    .first()
+    .text()
+    .trim()
+
+  if (aboutFromSection) {
+    return aboutFromSection
+  }
+
+  const fromOg = doc('meta[property="og:description"]').attr('content')?.trim()
+  const fromMeta = doc('meta[name="description"]').attr('content')?.trim()
+  const aboutFromMeta = fromOg ?? fromMeta ?? ''
+
+  console.error(aboutFromMeta)
+
+  return aboutFromMeta
+    .replace(/\s*Contribute to .*? by creating an account on GitHub\.\s*$/i, '')
+    .trim()
+}
+
+const getGithubAboutHref = (doc: CheerioAPI) => {
+  const section = doc('h2[data-component="Heading"]')
+    .filter((_, el) => doc(el).text().trim() === 'About')
+    .first()
+    .parent()
+
+  const hrefs = section
+    .find('a[href]')
+    .map((_, el) => doc(el).attr('href') ?? '')
+    .get()
+
+  return hrefs.find(
+    href => /^https?:\/\//.test(href) && !href.includes('github.com'),
+  )
+}
 
 export const makeGithubLink = (doc: CheerioAPI) => {
-  const title = getMetaData('title', doc)
+  // const title = getMetaData('title', doc)
   const url = getMetaData('url', doc)
   const short = url.substring(19)
 
-  const about = doc('.f4.tmp-my-3').text()?.trim()
-  const href = doc(
-    'div.tmp-my-3:nth-child(3) > span:nth-child(2) > a:nth-child(1)',
-  ).attr('href')
-
-  // console.log('href:', href)
+  const about = getGithubAboutText(doc)
+  const href = getGithubAboutHref(doc)
 
   return href
     ? `- [gh:${short}](${url}): ${about} <${href}>`
@@ -24,7 +63,6 @@ export const makeGithubLink = (doc: CheerioAPI) => {
  * 1. https://codeberg.org/ziglang/zig
  */
 export const makeCodebergLink = (doc: CheerioAPI) => {
-  const title = getMetaData('title', doc)
   const url = getMetaData('url', doc)
   const short = url.substring(21)
 
@@ -43,7 +81,6 @@ export const makeCodebergLink = (doc: CheerioAPI) => {
  * 1. https://gitlab.com/antora/antora
  */
 export const makeGitlabLink = (doc: CheerioAPI) => {
-  const title = getMetaData('title', doc)
   const url = getMetaData('url', doc)
   const short = url.substring(19)
 

@@ -4,7 +4,7 @@ import { browser } from 'wxt/browser'
 
 import { generateMDLink } from '@/lib/link'
 
-import '@/styles/globals.css'
+import '../../styles/globals.css'
 
 export function App() {
   const [data, setData] = useState('Page is not ready or not supported yet.')

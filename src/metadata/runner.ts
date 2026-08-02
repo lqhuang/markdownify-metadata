@@ -7,15 +7,21 @@ import { metadataRules } from './rules'
 
 export type RuleName = keyof typeof metadataRules
 
-const defaultScorer = <T>(result: T | undefined, index: number) =>
-  result ? length - index : 0
+const defaultScorer = <T extends string>(
+  result: T | undefined,
+  index: number,
+) => (result ? result.length - index : 0)
 
-const defaultProcessor = <T>(value: T | undefined, context: unknown) =>
-  value as T
+const defaultProcessor = <T extends string>(
+  value: T | undefined,
+  context: unknown,
+) => value as T
 
-export const runRule = <T>(ruleSet: RuleSet<T>, doc: CheerioAPI): T => {
+export const runRule = <T extends string>(
+  ruleSet: RuleSet<T>,
+  doc: CheerioAPI,
+): T => {
   const processor = ruleSet.processor ?? defaultProcessor
-
   const scorer = ruleSet.scorer ?? defaultScorer
 
   const scored = ruleSet.rules.map((rule, index) => {
@@ -30,7 +36,7 @@ export const runRule = <T>(ruleSet: RuleSet<T>, doc: CheerioAPI): T => {
   return best.content
 }
 
-const getMetaData = function (name: RuleName, doc: CheerioAPI) {
+const getMetaData = (name: RuleName, doc: CheerioAPI) => {
   const result = runRule(metadataRules[name], doc)
   return result
 }

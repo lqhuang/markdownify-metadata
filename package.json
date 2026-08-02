@@ -1,7 +1,7 @@
 {
   "name": "markify",
   "displayName": "Markdownify webinfo",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Extract website info into markdown link",
   "author": "Lanqing Huang <lqhuang@outlook.com>",
   "type": "module",
@@ -39,7 +39,6 @@
     "@types/react": "19.2.18",
     "@types/react-dom": "19.2.4",
     "@typescript/native": "npm:typescript@^7.0.2",
-    "@wxt-dev/auto-icons": "1.1.2",
     "@wxt-dev/module-react": "^1.2.2",
     "eslint": "^10.8.0",
     "eslint-config-prettier": "^10.1.8",

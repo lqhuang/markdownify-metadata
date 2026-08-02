@@ -6,7 +6,7 @@ export default defineConfig({
   modules: ['@wxt-dev/module-react'],
   // react: {},
   manifest: {
-    name: 'markdownify-metadata',
+    name: 'markify-metadata',
     action: {},
     permissions: [
       'storage',
@@ -16,7 +16,7 @@ export default defineConfig({
       'activeTab',
       'clipboardWrite',
     ],
-    host_permissions: ['https://github.com/*', 'https://gitlab.com/*'],
+    host_permissions: [],
     optional_host_permissions: ['https://*/*', 'wss://*/*'],
   },
 })

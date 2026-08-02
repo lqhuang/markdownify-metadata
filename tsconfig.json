@@ -24,7 +24,6 @@
     // Interop Constraints
     "allowImportingTsExtensions": true,
     "allowSyntheticDefaultImports": true,
-    "esModuleInterop": false,
     "forceConsistentCasingInFileNames": true,
     "isolatedModules": true,
     // Language and Environment

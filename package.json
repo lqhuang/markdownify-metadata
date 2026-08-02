@@ -1,7 +1,7 @@
 {
   "name": "markify",
   "displayName": "Markdownify webinfo",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Extract website info into markdown link",
   "author": "Lanqing Huang <lqhuang@outlook.com>",
   "type": "module",

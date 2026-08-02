@@ -16,10 +16,10 @@ export function App() {
         currentWindow: true,
         active: true,
       })
-      const { title, url, status } = currTab
+      const { title, url, status, id } = currTab!
       if (status === 'complete' && url) {
         const response = await browser.scripting.executeScript({
-          target: { tabId: currTab.id! },
+          target: { tabId: id! },
           func: () => document.documentElement.outerHTML,
         })
         // console.log(response.length)

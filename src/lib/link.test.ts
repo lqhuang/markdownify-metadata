@@ -1,64 +1,83 @@
 import * as fs from 'fs/promises'
 import * as path from 'path'
+
 import { describe, test, expect } from 'vitest'
 
 import { load } from 'cheerio'
 
 import { generateMDLink, makeGithubLink } from './link'
 
+const githubFixtureDir = path.join(process.cwd(), 'tests', 'fixtures', 'github')
+
 const githubFixtures = [
   {
-    name: 'gqlalchemy',
-    url: 'https://github.com/memgraph/gqlalchemy',
-    prefix:
-      '- [gh:memgraph/gqlalchemy](https://github.com/memgraph/gqlalchemy):',
+    repo: 'memgraph/gqlalchemy',
     about:
       'GQLAlchemy is a library developed with the purpose of assisting in writing and running queries on Memgraph. GQLAlchemy supports high-level connection to Memgraph as well as modular query builder.',
+    website: 'https://pypi.org/project/gqlalchemy/',
   },
   {
-    name: 'quantflow',
-    url: 'https://github.com/quantmind/quantflow',
-    prefix:
-      '- [gh:quantmind/quantflow](https://github.com/quantmind/quantflow):',
+    repo: 'quantmind/quantflow',
     about: 'Quantitative finance and derivative pricing',
+    website: 'https://quantflow.quantmind.com',
   },
   {
-    name: 'wxt',
-    url: 'https://github.com/wxt-dev/wxt',
-    prefix: '- [gh:wxt-dev/wxt](https://github.com/wxt-dev/wxt):',
+    repo: 'wxt-dev/wxt',
     about: '\u26A1 Next-gen Web Extension Framework',
+    website: 'https://wxt.dev',
+  },
+  {
+    repo: 'github/docs',
+    about: 'The open-source repo for docs.github.com',
+    website: 'https://docs.github.com',
   },
 ] as const
 
-const readGithubFixture = async (name: string) =>
-  await fs.readFile(
-    path.join(process.cwd(), `tests/fixtures/github/${name}/2026-08-02.html`),
-    'utf-8',
-  )
-
 describe('makeGithubLink', () => {
   test.each(githubFixtures)(
-    'builds markdown from fixture: $name',
-    async ({ name, prefix, about }) => {
-      const html = await readGithubFixture(name)
-      const doc = load(html)
-      const result = makeGithubLink(doc)
+    'reads repository data without a rendered sidebar: $repo',
+    async ({ repo, about, website }) => {
+      const fixtureFiles = fs.glob(path.join(githubFixtureDir, repo, '*.html'))
+      const url = `https://github.com/${repo}`
+      const prefix = `- [gh:${repo}](${url}):`
 
-      expect(result.startsWith(prefix)).toBe(true)
-      expect(result).toContain(`: ${about}`)
+      for await (const fpath of fixtureFiles) {
+        const html = await fs.readFile(fpath, 'utf-8')
+        const doc = load(html)
+        doc('[data-target="react-app.reactRoot"]').empty()
+
+        expect(makeGithubLink(doc)).toBe(`${prefix} ${about} <${website}>`)
+      }
     },
   )
+
+  test('does not mistake a link in the description for a homepage', () => {
+    const doc = load(`
+      <meta property="og:url" content="https://github.com/example/repo">
+      <article><h2>About</h2><p>README introduction</p></article>
+      <aside><h2>About</h2><p>Read the <a href="https://example.org/paper">paper</a>.</p></aside>
+    `)
+
+    expect(makeGithubLink(doc)).toBe(
+      '- [gh:example/repo](https://github.com/example/repo): Read the paper.',
+    )
+  })
 })
 
 describe('generateMDLink', () => {
   test.each(githubFixtures)(
-    'routes github URL correctly for fixture: $name',
-    async ({ name, url, prefix, about }) => {
-      const html = await readGithubFixture(name)
-      const result = generateMDLink(url, html, {})
+    'routes github URL correctly for fixture: $repo',
+    async ({ repo, about, website }) => {
+      const fixtureFiles = fs.glob(path.join(githubFixtureDir, repo, '*.html'))
+      const url = `https://github.com/${repo}`
+      const prefix = `- [gh:${repo}](${url}):`
 
-      expect(result.startsWith(prefix)).toBe(true)
-      expect(result).toContain(`: ${about}`)
+      for await (const fpath of fixtureFiles) {
+        const html = await fs.readFile(fpath, 'utf-8')
+        const result = generateMDLink(url, html, {})
+
+        expect(result).toBe(`${prefix} ${about} <${website}>`)
+      }
     },
   )
 })

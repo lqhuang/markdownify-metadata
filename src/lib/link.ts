@@ -3,54 +3,56 @@ import type { CheerioAPI } from 'cheerio'
 import { load } from 'cheerio'
 import { getMetaData } from '../metadata'
 
-const getGithubAboutText = (doc: CheerioAPI) => {
-  const aboutFromSection = doc('h2[data-component="Heading"]')
-    .filter((_, el) => doc(el).text().trim() === 'About')
-    .first()
-    .parent()
-    .find('p[data-component="Text"]')
+const getGithubAboutData = (doc: CheerioAPI) => {
+  const json = doc(
+    'react-app[app-name="code-view"] > script[data-target="react-app.embeddedData"]',
+  )
     .first()
     .text()
-    .trim()
+  if (!json) return
 
-  if (aboutFromSection) {
-    return aboutFromSection
+  try {
+    const data = JSON.parse(json) as {
+      payload?: { sidebarAbout?: { description?: unknown; website?: unknown } }
+    } | null
+    return data?.payload?.sidebarAbout
+  } catch {
+    // The rendered About section is still usable without the JSON payload.
+    return
   }
+}
 
+const getGithubMetaDescription = (doc: CheerioAPI) => {
   const fromOg = doc('meta[property="og:description"]').attr('content')?.trim()
   const fromMeta = doc('meta[name="description"]').attr('content')?.trim()
-  const aboutFromMeta = fromOg ?? fromMeta ?? ''
 
-  console.error(aboutFromMeta)
-
-  return aboutFromMeta
+  return (fromOg || fromMeta || '')
     .replace(/\s*Contribute to .*? by creating an account on GitHub\.\s*$/i, '')
     .trim()
 }
 
-const getGithubAboutHref = (doc: CheerioAPI) => {
-  const section = doc('h2[data-component="Heading"]')
+export const makeGithubLink = (doc: CheerioAPI) => {
+  const url = getMetaData('url', doc)
+  const short = url.substring(19)
+  const { description, website } = getGithubAboutData(doc) ?? {}
+  const section = doc('h2')
+    .not('article h2')
     .filter((_, el) => doc(el).text().trim() === 'About')
     .first()
     .parent()
 
-  const hrefs = section
-    .find('a[href]')
-    .map((_, el) => doc(el).attr('href') ?? '')
-    .get()
-
-  return hrefs.find(
-    href => /^https?:\/\//.test(href) && !href.includes('github.com'),
-  )
-}
-
-export const makeGithubLink = (doc: CheerioAPI) => {
-  // const title = getMetaData('title', doc)
-  const url = getMetaData('url', doc)
-  const short = url.substring(19)
-
-  const about = getGithubAboutText(doc)
-  const href = getGithubAboutHref(doc)
+  const about =
+    section.find('p').first().text().trim() ||
+    (typeof description === 'string' && description.trim()) ||
+    getGithubMetaDescription(doc)
+  const href =
+    typeof website === 'string' && /^https?:\/\//i.test(website)
+      ? website
+      : section
+          .find('.octicon-link')
+          .parent()
+          .find('a[href^="https://"], a[href^="http://"]')
+          .attr('href')
 
   return href
     ? `- [gh:${short}](${url}): ${about} <${href}>`

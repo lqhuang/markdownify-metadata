@@ -23,6 +23,13 @@ export default defineConfig({
       512: '/android-chrome-512x512.png',
     },
     host_permissions: [],
+    browser_specific_settings: {
+      gecko: {
+        data_collection_permissions: {
+          required: ['websiteActivity', 'websiteContent'],
+        },
+      },
+    },
     optional_host_permissions: ['https://*/*', 'wss://*/*'],
   },
 })

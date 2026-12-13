@@ -32,8 +32,11 @@ const getGithubMetaDescription = (doc: CheerioAPI) => {
 }
 
 export const makeGithubLink = (doc: CheerioAPI) => {
-  const url = getMetaData('url', doc)
-  const short = url.substring(19)
+  // Signed-in pages omit og:url, but both variants carry the repo name here.
+  const short =
+    doc('meta[name="octolytics-dimension-repository_nwo"]').attr('content') ??
+    getMetaData('url', doc).substring(19)
+  const url = `https://github.com/${short}`
   const { description, website } = getGithubAboutData(doc) ?? {}
   const section = doc('h2')
     .not('article h2')
